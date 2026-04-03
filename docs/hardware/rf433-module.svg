@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" font-family="Arial, sans-serif">
+  <defs>
+    <linearGradient id="pcbGreen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#2d8c3c;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#1a5e27;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="pcbBlue" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#2a6496;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#1a3d5c;stop-opacity:1" />
+    </linearGradient>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="2" dy="3" stdDeviation="3" flood-color="#000" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="800" height="400" rx="12" fill="#1a1d23"/>
+
+  <!-- Title -->
+  <text x="400" y="35" text-anchor="middle" fill="#e0e0e0" font-size="18" font-weight="bold">433 MHz RF Superheterodyne Transmitter &amp; Receiver Kit</text>
+
+  <!-- === TRANSMITTER (left) === -->
+  <g transform="translate(80, 70)" filter="url(#shadow)">
+    <!-- PCB -->
+    <rect width="180" height="240" rx="4" fill="url(#pcbGreen)" stroke="#0d3313" stroke-width="1.5"/>
+    <!-- Holes -->
+    <circle cx="12" cy="12" r="5" fill="#1a1d23" stroke="#999" stroke-width="0.5"/>
+    <circle cx="168" cy="12" r="5" fill="#1a1d23" stroke="#999" stroke-width="0.5"/>
+    <circle cx="12" cy="228" r="5" fill="#1a1d23" stroke="#999" stroke-width="0.5"/>
+    <circle cx="168" cy="228" r="5" fill="#1a1d23" stroke="#999" stroke-width="0.5"/>
+    <!-- Crystal / resonator -->
+    <rect x="60" y="40" width="60" height="30" rx="3" fill="#c0c0c0" stroke="#888" stroke-width="1"/>
+    <text x="90" y="60" text-anchor="middle" fill="#333" font-size="9">433.92M</text>
+    <!-- IC chip -->
+    <rect x="55" y="90" width="70" height="50" rx="2" fill="#1a1a1a" stroke="#444" stroke-width="1"/>
+    <text x="90" y="118" text-anchor="middle" fill="#888" font-size="8">FS1000A</text>
+    <!-- Traces -->
+    <line x1="30" y1="115" x2="55" y2="115" stroke="#c5a631" stroke-width="1.5"/>
+    <line x1="125" y1="115" x2="155" y2="115" stroke="#c5a631" stroke-width="1.5"/>
+    <line x1="90" y1="140" x2="90" y2="175" stroke="#c5a631" stroke-width="1.5"/>
+    <!-- Antenna pad -->
+    <rect x="75" y="5" width="30" height="15" rx="2" fill="#c5a631" stroke="#8a7420" stroke-width="1"/>
+    <text x="90" y="16" text-anchor="middle" fill="#333" font-size="8" font-weight="bold">ANT</text>
+    <!-- Coil antenna -->
+    <path d="M90,5 Q85,-15 90,-25 Q95,-35 90,-45 Q85,-55 90,-65" fill="none" stroke="#d4a426" stroke-width="2"/>
+    <!-- Pin labels -->
+    <rect x="30" y="195" width="120" height="30" rx="3" fill="#0d3313" stroke="#1a5e27"/>
+    <circle cx="55" cy="210" r="6" fill="#c5a631"/>
+    <circle cx="90" cy="210" r="6" fill="#c5a631"/>
+    <circle cx="125" cy="210" r="6" fill="#c5a631"/>
+    <text x="55" y="238" text-anchor="middle" fill="#aaa" font-size="10">VCC</text>
+    <text x="90" y="238" text-anchor="middle" fill="#aaa" font-size="10">DATA</text>
+    <text x="125" y="238" text-anchor="middle" fill="#aaa" font-size="10">GND</text>
+    <!-- Label -->
+    <text x="90" y="175" text-anchor="middle" fill="#a0d4a0" font-size="10">TRANSMITTER</text>
+  </g>
+  <text x="170" y="340" text-anchor="middle" fill="#888" font-size="13">TX Module (FS1000A)</text>
+  <text x="170" y="358" text-anchor="middle" fill="#666" font-size="11">VCC → 5V for max range</text>
+
+  <!-- === RECEIVER (right) === -->
+  <g transform="translate(380, 70)" filter="url(#shadow)">
+    <!-- PCB -->
+    <rect width="280" height="240" rx="4" fill="url(#pcbBlue)" stroke="#0d2740" stroke-width="1.5"/>
+    <!-- Holes -->
+    <circle cx="12" cy="12" r="5" fill="#1a1d23" stroke="#999" stroke-width="0.5"/>
+    <circle cx="268" cy="12" r="5" fill="#1a1d23" stroke="#999" stroke-width="0.5"/>
+    <circle cx="12" cy="228" r="5" fill="#1a1d23" stroke="#999" stroke-width="0.5"/>
+    <circle cx="268" cy="228" r="5" fill="#1a1d23" stroke="#999" stroke-width="0.5"/>
+    <!-- Metal can (Superheterodyne local oscillator) -->
+    <rect x="30" y="40" width="70" height="60" rx="5" fill="#d0d0d0" stroke="#888" stroke-width="1.5"/>
+    <rect x="35" y="45" width="60" height="50" rx="3" fill="#e8e8e8" stroke="#bbb" stroke-width="0.5"/>
+    <text x="65" y="73" text-anchor="middle" fill="#555" font-size="8" font-weight="bold">LO</text>
+    <text x="65" y="84" text-anchor="middle" fill="#777" font-size="7">433.92</text>
+    <!-- Superheterodyne label with arrow -->
+    <text x="65" y="115" text-anchor="middle" fill="#ff9944" font-size="8" font-weight="bold">▲ SUPERHETERODYNE</text>
+    <text x="65" y="126" text-anchor="middle" fill="#ff9944" font-size="7">Local Oscillator</text>
+    <!-- IC chips -->
+    <rect x="130" y="45" width="55" height="35" rx="2" fill="#1a1a1a" stroke="#444" stroke-width="1"/>
+    <text x="157" y="67" text-anchor="middle" fill="#888" font-size="7">SYN480R</text>
+    <rect x="200" y="45" width="55" height="35" rx="2" fill="#1a1a1a" stroke="#444" stroke-width="1"/>
+    <text x="227" y="67" text-anchor="middle" fill="#888" font-size="7">LM358</text>
+    <!-- Crystal -->
+    <rect x="140" y="100" width="45" height="20" rx="3" fill="#c0c0c0" stroke="#888" stroke-width="1"/>
+    <text x="162" y="114" text-anchor="middle" fill="#333" font-size="7">6.7458M</text>
+    <!-- Capacitors and resistors (decorative) -->
+    <rect x="210" y="100" width="10" height="20" rx="1" fill="#c4955a" stroke="#8a6a30"/>
+    <rect x="230" y="105" width="20" height="10" rx="1" fill="#2a4a6a" stroke="#1a3a5a"/>
+    <rect x="210" y="135" width="10" height="20" rx="1" fill="#c4955a" stroke="#8a6a30"/>
+    <rect x="230" y="135" width="20" height="10" rx="1" fill="#2a4a6a" stroke="#1a3a5a"/>
+    <!-- Traces -->
+    <line x1="100" y1="70" x2="130" y2="70" stroke="#c5a631" stroke-width="1.5"/>
+    <line x1="185" y1="62" x2="200" y2="62" stroke="#c5a631" stroke-width="1.5"/>
+    <line x1="162" y1="120" x2="162" y2="170" stroke="#c5a631" stroke-width="1.5"/>
+    <!-- Antenna pad -->
+    <rect x="125" y="5" width="30" height="15" rx="2" fill="#c5a631" stroke="#8a7420" stroke-width="1"/>
+    <text x="140" y="16" text-anchor="middle" fill="#333" font-size="8" font-weight="bold">ANT</text>
+    <!-- Coil antenna -->
+    <path d="M140,5 Q135,-15 140,-25 Q145,-35 140,-45 Q135,-55 140,-65" fill="none" stroke="#d4a426" stroke-width="2"/>
+    <!-- Pin labels -->
+    <rect x="40" y="195" width="200" height="30" rx="3" fill="#0d2740" stroke="#1a3d5c"/>
+    <circle cx="80" cy="210" r="6" fill="#c5a631"/>
+    <circle cx="140" cy="210" r="6" fill="#c5a631"/>
+    <circle cx="200" cy="210" r="6" fill="#c5a631"/>
+    <text x="80" y="238" text-anchor="middle" fill="#aaa" font-size="10">VCC</text>
+    <text x="140" y="238" text-anchor="middle" fill="#aaa" font-size="10">DATA</text>
+    <text x="200" y="238" text-anchor="middle" fill="#aaa" font-size="10">GND</text>
+    <!-- Label -->
+    <text x="140" y="175" text-anchor="middle" fill="#8cb8d8" font-size="10">RECEIVER (Superheterodyne)</text>
+  </g>
+  <text x="520" y="340" text-anchor="middle" fill="#888" font-size="13">RX Module (Superheterodyne)</text>
+  <text x="520" y="358" text-anchor="middle" fill="#666" font-size="11">VCC → 3.3V only! Metal can = Superheterodyne ✓</text>
+
+  <!-- Arrow between them -->
+  <text x="330" y="200" text-anchor="middle" fill="#555" font-size="30">+</text>
+
+  <!-- Buy link hint -->
+  <text x="400" y="390" text-anchor="middle" fill="#4a9eff" font-size="11">🛒 aliexpress.us/item/2251832465112397</text>
+</svg>

@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>RF 433 MHz Control Centre</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css?v=20260226">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>">
+</head>
+<body>
+
+<!-- Mobile hamburger -->
+<button class="hamburger" id="hamburger" onclick="toggleSidebar()">
+  <span></span><span></span><span></span>
+</button>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<nav class="sidebar" id="sidebar">
+  <div class="logo"><span class="logo-icon">📡</span><h1>RF 433</h1></div>
+  <ul class="nav-links">
+    <li class="active" data-tab="dashboard"><span>📊</span><em>Dashboard</em></li>
+    <li data-tab="blinds"><span>🪟</span><em>Blinds</em></li>
+    <li data-tab="groups"><span>🏠</span><em>Groups</em></li>
+    <li data-tab="schedules"><span>⏰</span><em>Schedules</em></li>
+    <li data-tab="receiver"><span>📻</span><em>Receiver</em></li>
+    <li data-tab="transmitter"><span>📤</span><em>Transmitter</em></li>
+    <li data-tab="signals"><span>🔔</span><em>Custom Signals</em></li>
+    <li data-tab="recordings"><span>🎬</span><em>Recordings</em></li>
+    <li data-tab="history"><span>📜</span><em>History</em></li>
+    <li data-tab="diagnostics"><span>🔧</span><em>Diagnostics</em></li>
+    <li data-tab="settings"><span>⚙️</span><em>Settings</em></li>
+  </ul>
+  <div class="status-bar">
+    <div class="status-item" id="hw-status"><span class="dot grey"></span><em>RF: —</em></div>
+    <div class="status-item" id="gpio-status"><span class="dot red"></span><em>GPIO: —</em></div>
+    <div class="status-item" id="ws-status"><span class="dot red"></span><em>WS: —</em></div>
+    <div class="status-item" id="backend-status"><span class="dot grey"></span><em>Backend: —</em></div>
+    <div class="status-item shortcuts-hint" onclick="showShortcuts()"><span>⌨️</span><em>Shortcuts</em></div>
+  </div>
+</nav>
+
+<main>
+
+<!-- Connection reconnecting banner -->
+<div id="reconnect-banner" class="reconnect-banner" style="display:none">
+  <div class="reconnect-spinner"></div>
+  <span>Reconnecting to server…</span>
+</div>
+
+<!-- ═══ DASHBOARD ═══ -->
+<section id="tab-dashboard" class="tab active">
+  <h2>Dashboard</h2>
+  <div class="mb-1"><span class="badge antenna-indicator badge-green" id="dash-antenna-status">📡 Antennas enabled</span></div>
+  <div class="stats-grid">
+    <div class="stat-card bg-blue" onclick="switchTab('history')"><div class="stat-icon">📥</div><div class="stat-value counter" id="stat-rx">0</div><div class="stat-label">Received</div></div>
+    <div class="stat-card bg-green" onclick="switchTab('transmitter')"><div class="stat-icon">📤</div><div class="stat-value counter" id="stat-tx">0</div><div class="stat-label">Transmitted</div></div>
+    <div class="stat-card bg-purple" onclick="switchTab('blinds')"><div class="stat-icon">🪟</div><div class="stat-value counter" id="stat-blinds">0</div><div class="stat-label">Blinds</div></div>
+    <div class="stat-card bg-orange"><div class="stat-icon">⚡</div><div class="stat-value" id="stat-last">—</div><div class="stat-label">Last Code</div></div>
+  </div>
+
+  <!-- Noise gauge bar -->
+  <div class="card noise-bar-card">
+    <div class="noise-bar-header">
+      <span>📶 Noise Level</span>
+      <span id="noise-snr" class="badge badge-green">SNR: —</span>
+      <span id="noise-level-text" class="help-text">—</span>
+    </div>
+    <div class="noise-gauge">
+      <div class="noise-gauge-fill" id="noise-gauge-fill" style="width:0%"></div>
+      <div class="noise-gauge-threshold" id="noise-threshold-marker" style="left:60%"></div>
+    </div>
+    <div class="noise-gauge-labels"><span>Quiet</span><span>Moderate</span><span>Noisy</span></div>
+  </div>
+
+  <div class="card batch-bar">
+    <strong>All Blinds:</strong>
+    <button class="btn btn-up btn-sm ripple" onclick="batchControl('up')">▲ All Up</button>
+    <button class="btn btn-stop btn-sm ripple" onclick="batchControl('stop')">⏹ All Stop</button>
+    <button class="btn btn-down btn-sm ripple" onclick="batchControl('down')">▼ All Down</button>
+  </div>
+  <div class="dashboard-grid">
+    <div class="card span-2">
+      <h3>📈 Signal Timeline</h3>
+      <div class="chart-container"><canvas id="timeline-chart" height="100"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>🍩 Protocol Distribution</h3>
+      <div class="chart-container" style="max-height:220px"><canvas id="protocol-chart" height="200"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>🔥 Hourly Activity</h3>
+      <canvas id="heatmap-canvas" height="100" style="width:100%;border-radius:6px"></canvas>
+      <div class="help-text mt-1">Last 7 days · darker = more signals</div>
+    </div>
+    <div class="card">
+      <h3>📊 Top Codes</h3>
+      <div class="chart-container" style="max-height:220px"><canvas id="topcodes-chart" height="200"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>🤖 Detected Remotes</h3>
+      <div id="dash-remotes" class="help-text">Listening for remote signals…</div>
+    </div>
+    <div class="card">
+      <h3>⚡ Live Feed <span class="feed-badge" id="feed-count">0</span></h3>
+      <div id="live-feed" class="signal-feed"></div>
+    </div>
+    <div class="card">
+      <h3>🎛️ Quick Controls</h3>
+      <div id="quick-controls" class="quick-controls"></div>
+    </div>
+    <div class="card">
+      <h3>⏰ Next Scheduled</h3>
+      <div id="dash-schedules" class="help-text">No schedules yet.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ BLINDS ═══ -->
+<section id="tab-blinds" class="tab">
+  <div class="tab-header"><h2>Blind Controls</h2>
+    <div>
+      <button class="btn btn-sm" onclick="exportConfig()">📤 Export</button>
+      <button class="btn btn-sm" onclick="importConfig()">📥 Import</button>
+      <button class="btn btn-primary" onclick="showBlindModal()">+ Add Blind</button>
+    </div>
+  </div>
+  <div id="blinds-list" class="blinds-grid"></div>
+</section>
+
+<!-- ═══ GROUPS ═══ -->
+<section id="tab-groups" class="tab">
+  <div class="tab-header"><h2>Blind Groups</h2>
+    <button class="btn btn-primary" onclick="showGroupModal()">+ New Group</button>
+  </div>
+  <div id="groups-list" class="groups-grid"></div>
+</section>
+
+<!-- ═══ SCHEDULES ═══ -->
+<section id="tab-schedules" class="tab">
+  <div class="tab-header"><h2>Schedules</h2>
+    <button class="btn btn-primary" onclick="showScheduleModal()">+ New Schedule</button>
+  </div>
+  <div class="help-text mb-1">Automate your blinds on a schedule. Actions run at the specified time on selected days.</div>
+  <div id="schedules-list" class="schedules-grid"></div>
+</section>
+
+<!-- ═══ RECEIVER ═══ -->
+<section id="tab-receiver" class="tab">
+  <h2>Receiver Monitor</h2>
+
+  <!-- Auto Remote Detection -->
+  <div class="card" style="border-color:var(--accent)">
+    <div class="toolbar">
+      <div><h3 style="margin:0;color:var(--accent)">🤖 Auto Remote Detection</h3></div>
+      <div>
+        <button class="btn btn-sm" onclick="calibrateNoise()">📏 Calibrate Noise</button>
+        <button class="btn btn-primary" id="sniff-btn" onclick="toggleSniff()">▶ Start Listening</button>
+        <button class="btn btn-sm" onclick="clearSniff()">Clear</button>
+        <span class="badge badge-green" id="sniff-badge">Ready</span>
+      </div>
+    </div>
+    <div class="help-text mb-1">
+      <strong>How to use:</strong> ① Click "Calibrate Noise" and wait 3s (learns background noise). ② Click "Start Listening". ③ Press your remote button 5-10 times. ④ Your remote's code will auto-appear below with a 🟢 marker. Click Select to save it.
+    </div>
+
+    <!-- Detected remotes -->
+    <div id="detected-remotes"></div>
+
+    <!-- Frequency chart with spike indicators -->
+    <h4 class="mt-1">Signal vs Noise Analysis</h4>
+    <div id="freq-chart"></div>
+    <div id="sniff-info" class="help-text mt-1"></div>
+  </div>
+
+  <!-- Top Signals by Strength (filled on Stop) -->
+  <div class="card">
+    <div class="toolbar">
+      <h3 style="margin:0">📊 Top Signals by Strength</h3>
+      <span class="help-text">Populated when you Stop listening — shows all captured codes ranked by count</span>
+    </div>
+    <div id="top-signals-table">
+      <div class="help-text" style="padding:.5rem">Click Start, press remote, then Stop to see top signals.</div>
+    </div>
+  </div>
+
+  <!-- RX Codes Chart -->
+  <div class="card">
+    <div class="toolbar">
+      <span class="badge badge-green" id="rx-status-label">● RX on GPIO <span id="rx-gpio-label">27</span></span>
+      <div>
+        <label class="help-text" style="display:inline">Height:</label>
+        <input type="range" id="rx-chart-height" min="60" max="400" value="130" style="width:80px;vertical-align:middle" oninput="setChartHeight('rx-chart',this.value)">
+        <button class="btn btn-sm" onclick="clearReceiverLog()">Clear</button>
+      </div>
+    </div>
+    <div class="chart-container"><canvas id="rx-chart" height="130"></canvas></div>
+  </div>
+
+  <!-- Edge Activity Gauge -->
+  <div class="card">
+    <div class="toolbar">
+      <h3 style="margin:0">📶 Edge Activity</h3>
+      <span id="edge-rate" class="badge badge-green">0 edges/s</span>
+      <span id="rx-live-label" class="badge badge-red">● No RF edges yet</span>
+    </div>
+    <div id="edge-total" class="help-text mb-1">Total edges seen: 0</div>
+    <div class="chart-container"><canvas id="edge-chart" height="80"></canvas></div>
+  </div>
+
+  <!-- RX Table -->
+  <div class="card">
+    <h3>Decoded Signals</h3>
+    <table class="data-table"><thead><tr><th>Time</th><th>Code</th><th>Protocol</th><th>Pulse</th><th>Matched</th><th>Actions</th></tr></thead>
+      <tbody id="rx-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- Raw Signal Capture & Replay -->
+  <div class="card" style="border-color:var(--purple)">
+    <div class="toolbar">
+      <div><h3 style="margin:0;color:var(--purple)">🎙️ Raw Record & Replay</h3></div>
+      <div>
+        <label class="help-text" style="display:inline">Duration:</label>
+        <select id="capture-duration" style="background:var(--bg4);color:var(--fg);border:1px solid var(--bg4);border-radius:4px;padding:2px 6px">
+          <option value="3">3s</option>
+          <option value="5" selected>5s</option>
+          <option value="8">8s</option>
+          <option value="12">12s</option>
+        </select>
+        <button class="btn btn-primary" id="capture-btn" onclick="captureRawSignal()">🎙️ Capture</button>
+      </div>
+    </div>
+    <div class="help-text mb-1">
+      <strong>Bypasses decoding!</strong> Records the exact raw signal from your remote and replays it pulse-for-pulse. Click Capture, then press your remote button repeatedly. When done, click Replay to send it.
+    </div>
+    <div id="capture-result"></div>
+    <div id="capture-actions" style="display:none;margin-top:.5rem">
+      <button class="btn btn-primary ripple" onclick="replayRawSignal()">📤 Replay Signal</button>
+      <button class="btn btn-sm ripple" onclick="replayRawSignal(15)">📤 Replay ×15</button>
+      <button class="btn btn-sm ripple" onclick="saveRawPulses()">💾 Save Pulses</button>
+      <span id="replay-status" class="help-text"></span>
+    </div>
+    <div id="waveform-container" style="display:none;margin-top:.5rem">
+      <h4>📊 Pulse Waveform</h4>
+      <canvas id="waveform-canvas" height="80" style="width:100%;background:var(--bg);border-radius:6px;border:1px solid var(--bg4)"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ TRANSMITTER ═══ -->
+<section id="tab-transmitter" class="tab">
+  <h2>Manual Transmitter</h2>
+  <div class="card" style="max-width:700px">
+    <div class="help-text mb-1">
+      <strong>TX uses busy-wait timing (±1µs accuracy).</strong> Bit length auto-detected from code size (24/28/32/40/48 bits). For Dooya blinds, use protocols 6-10.
+    </div>
+    <div class="form-group"><label>Decimal Code</label><input type="number" id="tx-code" placeholder="e.g. 1234567" class="input"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Protocol</label>
+        <select id="tx-protocol" class="input">
+          <option value="1">1 — Standard (rc-switch)</option>
+          <option value="2">2 — Long pulse</option>
+          <option value="3">3 — Short pulse</option>
+          <option value="4">4 — Garage door</option>
+          <option value="5">5 — Medium pulse</option>
+          <option value="6">6 — Dooya (sync12, 1:2)</option>
+          <option value="7">7 — Dooya (sync10, 1:2)</option>
+          <option value="8">8 — Dooya (sync14, 1:2)</option>
+          <option value="9">9 — Kincmo (sync8, 1:2)</option>
+          <option value="10">10 — Dooya (sync12, 1:3)</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Pulse (µs)</label><input type="number" id="tx-pulse" value="340" class="input"></div>
+      <div class="form-group"><label>Repeat</label><input type="number" id="tx-repeat" value="10" min="1" max="50" class="input"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Bit Length (0=auto)</label><input type="number" id="tx-bits" value="0" min="0" max="64" class="input"></div>
+    </div>
+    <button class="btn btn-primary btn-lg" onclick="manualTransmit()">📤 Transmit</button>
+    <button class="btn btn-sm" onclick="txBrute()" title="Try code with ALL Dooya protocols, pulse lengths, and bit sizes">🔄 Try All Dooya Variants</button>
+    <div id="tx-result" class="mt-1"></div>
+  </div>
+  <div class="card" style="max-width:700px">
+    <h3>TX Chart</h3>
+    <div class="chart-container"><canvas id="tx-chart" height="100"></canvas></div>
+  </div>
+
+  <!-- ── Dooya Motor Pairing ── -->
+  <div class="card" style="max-width:700px;border-color:var(--green)">
+    <h3 style="color:var(--green)">🔗 Dooya Motor Pairing Mode</h3>
+    <div class="help-text mb-1">
+      <strong>Can't sniff your remote? Pair the Pi as a NEW remote!</strong><br>
+      This bypasses the need to sniff — the Pi becomes an additional remote for your blind.
+    </div>
+    <details open>
+      <summary style="cursor:pointer;font-weight:700;color:var(--accent)">📋 Instructions (read first!)</summary>
+      <ol style="margin:.5rem 0;padding-left:1.5rem;line-height:1.8;color:var(--fg2)">
+        <li>Disconnect power from your blind motor for 5 seconds</li>
+        <li>Reconnect power — the motor enters pairing mode for ~15 seconds</li>
+        <li>Immediately click <strong>"🔗 Start Pairing"</strong> below</li>
+        <li>The Pi will rapidly send DOWN commands across all Dooya protocols</li>
+        <li>If successful, the motor will jog briefly to confirm pairing</li>
+        <li>Once paired, save the working code to your Blinds list</li>
+      </ol>
+    </details>
+    <div class="form-row mt-1">
+      <div class="form-group"><label>Address (auto-generated)</label><input type="number" id="pair-address" class="input" placeholder="Leave blank for random"></div>
+      <div class="form-group"><label>Command</label>
+        <select id="pair-command" class="input">
+          <option value="down" selected>DOWN (recommended for pairing)</option>
+          <option value="up">UP</option>
+          <option value="stop">STOP</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-lg" id="pair-btn" onclick="dooyaPair()">🔗 Start Pairing</button>
+    <div id="pair-result" class="mt-1"></div>
+  </div>
+</section>
+
+<!-- ═══ CUSTOM SIGNALS ═══ -->
+<section id="tab-signals" class="tab">
+  <div class="tab-header"><h2>Custom Signals</h2><button class="btn btn-primary" onclick="showSignalModal()">+ Add Signal</button></div>
+  <div id="custom-signals-list" class="signals-grid"></div>
+</section>
+
+<!-- ═══ RECORDINGS ═══ -->
+<section id="tab-recordings" class="tab">
+  <div class="tab-header"><h2>Signal Recordings</h2>
+    <button class="btn btn-primary" id="rec-btn" onclick="toggleRecording()">⏺ Start Recording</button>
+  </div>
+  <div id="rec-status" class="mb-1"></div>
+  <div id="recordings-list" class="signals-grid"></div>
+</section>
+
+<!-- ═══ HISTORY ═══ -->
+<section id="tab-history" class="tab">
+  <div class="tab-header"><h2>Signal History</h2>
+    <div>
+      <input type="text" id="history-search" class="input input-sm" placeholder="🔍 Search code…" oninput="filterHistory()" style="width:140px">
+      <select id="history-filter" class="input input-sm" onchange="loadHistory()"><option value="">All</option><option value="rx">RX</option><option value="tx">TX</option></select>
+      <button class="btn btn-sm" onclick="exportHistory()">📥 CSV</button>
+      <button class="btn btn-sm btn-danger" onclick="clearHistory()">Clear</button>
+    </div>
+  </div>
+  <div class="card">
+    <table class="data-table"><thead><tr><th>Time</th><th>Dir</th><th>Code</th><th>Protocol</th><th>Pulse</th><th>Matched</th></tr></thead>
+      <tbody id="history-tbody"></tbody></table>
+    <div class="pagination">
+      <button class="btn btn-sm" onclick="historyPrev()">←</button>
+      <span id="history-page">Page 1</span>
+      <button class="btn btn-sm" onclick="historyNext()">→</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ DIAGNOSTICS ═══ -->
+<section id="tab-diagnostics" class="tab">
+  <h2>Hardware Diagnostics</h2>
+  <div class="diag-grid">
+    <div class="card"><h3>🔌 Wiring</h3>
+      <table class="data-table"><thead><tr><th>Component</th><th>BCM</th><th>Pin</th><th>Status</th></tr></thead><tbody>
+        <tr><td>RX VCC → 3.3V</td><td>—</td><td>1</td><td class="ok">Power</td></tr>
+        <tr><td>RX GND</td><td>—</td><td>9</td><td class="ok">Ground</td></tr>
+        <tr><td>RX DATA</td><td>GPIO 27</td><td>13</td><td id="diag-rx-pin">—</td></tr>
+        <tr><td>TX VCC → 5V</td><td>—</td><td>2</td><td class="ok">Power</td></tr>
+        <tr><td>TX GND</td><td>—</td><td>6</td><td class="ok">Ground</td></tr>
+        <tr><td>TX DATA</td><td>GPIO 17</td><td>11</td><td id="diag-tx-pin">—</td></tr>
+      </tbody></table>
+      <div class="help-text mt-1">⚠️ Antennas: 17.3cm copper wire on ANT pads. RX on 3.3V only!</div>
+    </div>
+    <div class="card"><h3>🖥️ System</h3><table class="data-table" id="diag-sys"><tbody></tbody></table></div>
+    <div class="card"><h3>📂 Paths</h3><table class="data-table" id="diag-paths"><tbody></tbody></table></div>
+    <div class="card"><h3>📚 Libraries</h3><table class="data-table" id="diag-libs"><tbody></tbody></table><div id="diag-errors" class="mt-1"></div></div>
+    <div class="card span-2"><h3>🧪 Hardware Tests</h3>
+      <div class="test-buttons">
+        <div class="test-card"><h4>📻 RX Test</h4><p class="help-text">Monitors edges for 3s. Press remote during test.</p>
+          <button class="btn btn-primary" id="test-rx-btn" onclick="runRxTest()">▶ Test Receiver</button><div id="test-rx-result" class="test-result"></div></div>
+        <div class="test-card"><h4>📤 TX Test</h4><p class="help-text">Sends code 1234567.</p>
+          <button class="btn btn-primary" id="test-tx-btn" onclick="runTxTest()">▶ Test Transmitter</button><div id="test-tx-result" class="test-result"></div></div>
+        <div class="test-card"><h4>🔁 Loopback Test</h4><p class="help-text">TX sends a code → checks if RX decodes it. Proves the whole pipeline.</p>
+          <button class="btn btn-primary" id="test-loop-btn" onclick="runLoopbackTest()">▶ Loopback Test</button><div id="test-loop-result" class="test-result"></div></div>
+      </div>
+    </div>
+    <div class="card span-2"><h3>🛠️ Troubleshooting</h3>
+      <div class="troubleshoot">
+        <details><summary><strong>Receiver not detecting signals</strong></summary><ul>
+          <li>Check DATA pin is on GPIO 27 (physical pin 13)</li><li>RX VCC must be 3.3V (pin 1), NOT 5V</li>
+          <li>Antenna: 17.3cm copper wire soldered to ANT pad</li><li>Move away from USB 3.0 ports (sub-GHz interference)</li>
+          <li>Use the Sniffer above — if you see edge activity but no decoded codes, the remote may use a non-standard protocol</li>
+          <li>Some blinds use 315MHz — verify your receiver matches your remote frequency</li></ul></details>
+        <details><summary><strong>TX not controlling blinds</strong></summary><ul>
+          <li>TX DATA on GPIO 17 (pin 11), VCC on 5V (pin 2)</li><li>17.3cm antenna</li>
+          <li>Try increasing repeat to 20-30</li><li>Verify code/protocol/pulse from the sniffer</li>
+          <li>Rolling code blinds: captured code works once only</li></ul></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SETTINGS ═══ -->
+<section id="tab-settings" class="tab">
+  <h2>Settings</h2>
+  <div class="card" style="max-width:600px">
+    <h3>GPIO</h3>
+    <div class="form-row">
+      <div class="form-group"><label>RX GPIO</label><input type="number" id="set-rx-gpio" class="input" value="27"></div>
+      <div class="form-group"><label>TX GPIO</label><input type="number" id="set-tx-gpio" class="input" value="17"></div>
+    </div>
+    <div class="help-text">Verified defaults: RX GPIO 27 (pin 13), TX GPIO 17 (pin 11).</div>
+    <h3 class="mt-1">Antenna Power</h3>
+    <div class="form-group"><label class="toggle-label"><input type="checkbox" id="set-antennas-enabled" checked><em>Antennas Enabled (RX + TX)</em></label></div>
+    <div class="form-group"><label>Auto-shutdown after inactivity (seconds, 0 = off)</label><input type="number" id="set-antenna-shutdown-sec" class="input" value="0" min="0"></div>
+    <h3 class="mt-1">Receiver</h3>
+    <div class="form-group"><label class="toggle-label"><input type="checkbox" id="set-receiver-enabled"><em>Receiver Enabled</em></label></div>
+    <div class="form-group"><label class="toggle-label"><input type="checkbox" id="set-auto-relay"><em>Auto-Relay received signals</em></label></div>
+    <div class="form-group"><label>Dedup Window (ms)</label><input type="number" id="set-dedup" class="input" value="500"></div>
+    <h3 class="mt-1">Code Mode</h3>
+    <div class="form-group"><label class="toggle-label"><input type="checkbox" id="set-rolling-code" disabled><em>Rolling Code Mode (not yet implemented)</em></label></div>
+    <h3 class="mt-1">Audio</h3>
+    <div class="form-group"><label class="toggle-label"><input type="checkbox" id="set-audio" checked><em>Beep on signal received</em></label></div>
+    <h3 class="mt-1">Noise Control</h3>
+    <div class="help-text mb-1">Noise level is displayed on the dashboard gauge. These controls are for future use.</div>
+    <div class="form-group"><label>Noise Threshold</label>
+      <input type="range" id="set-noise-threshold" min="0" max="100" value="60" class="input-range" disabled oninput="document.getElementById('noise-thresh-val').textContent=this.value+'%'">
+      <span id="noise-thresh-val" class="help-text">60%</span>
+    </div>
+    <div class="form-group"><label class="toggle-label"><input type="checkbox" id="set-noise-filter" disabled><em>Filter noise from signal feed (coming soon)</em></label></div>
+    <div class="form-group"><label class="toggle-label"><input type="checkbox" id="set-noise-alerts" disabled><em>Alert on high noise (coming soon)</em></label></div>
+    <button class="btn btn-primary mt-1" onclick="saveSettings()">💾 Save</button>
+    <div id="settings-msg" class="mt-1"></div>
+  </div>
+</section>
+
+</main>
+
+<!-- Modals -->
+<div id="blind-modal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header"><h3 id="blind-modal-title">Add Blind</h3><button class="modal-close" onclick="closeBlindModal()">✕</button></div>
+    <input type="hidden" id="bm-id">
+    <div class="form-group"><label>Name *</label><input type="text" id="bm-name" class="input" placeholder="Living Room"></div>
+    <div class="form-group"><label>Location</label><input type="text" id="bm-location" class="input"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Code UP</label><input type="number" id="bm-code-up" class="input"></div>
+      <div class="form-group"><label>Code DOWN</label><input type="number" id="bm-code-down" class="input"></div>
+      <div class="form-group"><label>Code STOP</label><input type="number" id="bm-code-stop" class="input"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Protocol</label><select id="bm-protocol" class="input"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></div>
+      <div class="form-group"><label>Pulse (µs)</label><input type="number" id="bm-pulse" class="input" value="350"></div>
+      <div class="form-group"><label>Type</label><select id="bm-code-type" class="input"><option value="static">Static</option><option value="rolling">Rolling</option></select></div>
+    </div>
+    <div class="form-group"><label>Notes</label><textarea id="bm-notes" class="input" rows="2"></textarea></div>
+    <div class="card learn-card">
+      <h4>🎓 Learn from Remote</h4>
+      <p class="help-text">Click Learn, press a button on your remote. The most frequent code will be captured.</p>
+      <div class="learn-buttons">
+        <button class="btn btn-sm btn-up" onclick="learnCode('up')">🎓 UP</button>
+        <button class="btn btn-sm btn-down" onclick="learnCode('down')">🎓 DOWN</button>
+        <button class="btn btn-sm btn-stop" onclick="learnCode('stop')">🎓 STOP</button>
+      </div>
+      <div id="learn-status" class="mt-1"></div>
+    </div>
+    <button class="btn btn-primary mt-1" onclick="saveBlind()">💾 Save</button>
+  </div>
+</div>
+
+<div id="signal-modal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header"><h3>Add Custom Signal</h3><button class="modal-close" onclick="closeSignalModal()">✕</button></div>
+    <div class="form-group"><label>Name *</label><input type="text" id="sm-name" class="input"></div>
+    <div class="form-group"><label>Code *</label><input type="number" id="sm-code" class="input"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Protocol</label><input type="number" id="sm-protocol" class="input" value="1"></div>
+      <div class="form-group"><label>Pulse</label><input type="number" id="sm-pulse" class="input" value="350"></div>
+      <div class="form-group"><label>Repeat</label><input type="number" id="sm-repeat" class="input" value="10"></div>
+    </div>
+    <div class="form-group"><label>Notes</label><textarea id="sm-notes" class="input" rows="2"></textarea></div>
+    <button class="btn btn-primary" onclick="saveCustomSignal()">💾 Save</button>
+  </div>
+</div>
+
+<!-- Group Modal -->
+<div id="group-modal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header"><h3 id="group-modal-title">New Group</h3><button class="modal-close" onclick="closeGroupModal()">✕</button></div>
+    <input type="hidden" id="gm-id">
+    <div class="form-row">
+      <div class="form-group" style="flex:0 0 80px"><label>Icon</label><input type="text" id="gm-icon" class="input" value="🏠" maxlength="4" style="text-align:center;font-size:1.2rem"></div>
+      <div class="form-group"><label>Name *</label><input type="text" id="gm-name" class="input" placeholder="Living Room"></div>
+    </div>
+    <div class="form-group"><label>Select Blinds</label>
+      <div id="gm-blinds-list" class="group-blind-picker"></div>
+    </div>
+    <button class="btn btn-primary mt-1" onclick="saveGroup()">💾 Save</button>
+  </div>
+</div>
+
+<!-- Schedule Modal -->
+<div id="schedule-modal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header"><h3 id="schedule-modal-title">New Schedule</h3><button class="modal-close" onclick="closeScheduleModal()">✕</button></div>
+    <input type="hidden" id="schm-id">
+    <div class="form-group"><label>Name *</label><input type="text" id="schm-name" class="input" placeholder="Morning open"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Time</label><input type="time" id="schm-time" class="input" value="08:00"></div>
+      <div class="form-group"><label>Action</label>
+        <select id="schm-action" class="input">
+          <option value="up">▲ Up</option>
+          <option value="down">▼ Down</option>
+          <option value="stop">⏹ Stop</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>Target</label>
+      <select id="schm-target-type" class="input" onchange="updateScheduleTargets()">
+        <option value="all">All Blinds</option>
+        <option value="blind">Single Blind</option>
+        <option value="group">Group</option>
+      </select>
+    </div>
+    <div class="form-group" id="schm-target-select-wrap" style="display:none">
+      <label id="schm-target-label">Target</label>
+      <select id="schm-target-select" class="input"></select>
+    </div>
+    <div class="form-group"><label>Days</label>
+      <div class="days-picker" id="schm-days">
+        <label class="day-chip"><input type="checkbox" value="mon"><span>Mon</span></label>
+        <label class="day-chip"><input type="checkbox" value="tue"><span>Tue</span></label>
+        <label class="day-chip"><input type="checkbox" value="wed"><span>Wed</span></label>
+        <label class="day-chip"><input type="checkbox" value="thu"><span>Thu</span></label>
+        <label class="day-chip"><input type="checkbox" value="fri"><span>Fri</span></label>
+        <label class="day-chip"><input type="checkbox" value="sat"><span>Sat</span></label>
+        <label class="day-chip"><input type="checkbox" value="sun"><span>Sun</span></label>
+      </div>
+      <div class="help-text">Leave all unchecked = every day</div>
+    </div>
+    <button class="btn btn-primary mt-1" onclick="saveSchedule()">💾 Save</button>
+  </div>
+</div>
+
+<!-- Keyboard shortcuts modal -->
+<div id="shortcuts-modal" class="modal">
+  <div class="modal-content" style="max-width:400px">
+    <div class="modal-header"><h3>⌨️ Keyboard Shortcuts</h3><button class="modal-close" onclick="closeShortcuts()">✕</button></div>
+    <table class="data-table">
+      <tbody>
+        <tr><td><kbd>1</kbd>-<kbd>9</kbd>,<kbd>0</kbd></td><td>Switch tabs</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>Close modal</td></tr>
+        <tr><td><kbd>?</kbd></td><td>Show shortcuts</td></tr>
+        <tr><td><kbd>Shift+U</kbd></td><td>All blinds up</td></tr>
+        <tr><td><kbd>Shift+D</kbd></td><td>All blinds down</td></tr>
+        <tr><td><kbd>Shift+S</kbd></td><td>All blinds stop</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<input type="file" id="import-file" accept=".json" style="display:none" onchange="handleImport(event)">
+<div id="toast" class="toast"></div>
+
+<!-- Mobile Bottom Nav -->
+<nav class="bottom-nav" id="bottom-nav">
+  <button class="bnav-item active" data-tab="dashboard"><span>📊</span><small>Home</small></button>
+  <button class="bnav-item" data-tab="blinds"><span>🪟</span><small>Blinds</small></button>
+  <button class="bnav-item" data-tab="groups"><span>🏠</span><small>Groups</small></button>
+  <button class="bnav-item" data-tab="receiver"><span>📻</span><small>Receiver</small></button>
+  <button class="bnav-item" data-tab="schedules"><span>⏰</span><small>Timers</small></button>
+  <button class="bnav-item" data-tab="more" onclick="toggleMobileMore()"><span>⋯</span><small>More</small></button>
+</nav>
+<div class="mobile-more-menu" id="mobile-more-menu">
+  <button onclick="switchTab('transmitter');closeMobileMore()">📤 Transmitter</button>
+  <button onclick="switchTab('signals');closeMobileMore()">🔔 Signals</button>
+  <button onclick="switchTab('recordings');closeMobileMore()">🎬 Recordings</button>
+  <button onclick="switchTab('history');closeMobileMore()">📜 History</button>
+  <button onclick="switchTab('diagnostics');closeMobileMore()">🔧 Diagnostics</button>
+  <button onclick="switchTab('settings');closeMobileMore()">⚙️ Settings</button>
+</div>
+
+<!-- Pull to refresh indicator -->
+<div class="pull-indicator" id="pull-indicator"><div class="pull-spinner"></div><span>Release to refresh</span></div>
+
+<script src="/static/js/app.js?v=20260226"></script>
+</body>
+</html>

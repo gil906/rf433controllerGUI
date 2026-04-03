@@ -1,0 +1,32 @@
+services:
+  rf433control:
+    build: .
+    container_name: rf433control
+    restart: unless-stopped
+    ports:
+      - "${RF433_PORT:-8433}:8433"
+    volumes:
+      - /mnt/media/rf433control/data:/data
+    devices:
+      - /dev/gpiochip0:/dev/gpiochip0
+    cap_add:
+      - SYS_RAWIO
+    environment:
+      - DATA_DIR=/data
+      - RF_GPIOCHIP=0
+    mem_limit: 128m
+    memswap_limit: 256m
+    cpus: '0.25'
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8433/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
