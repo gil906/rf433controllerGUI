@@ -106,23 +106,39 @@ Before you wire anything up, here's what each pin does on the actual modules.
 | 5 | DO (DATA) | Data output (duplicate, either works) |
 | 6 | GND | Power ground (duplicate) |
 
-**Transmitter module** — 3 pins (DAT, VCC, GND) plus antenna pad:
+**Transmitter module** — the pin layout printed on the PCB (left to right when looking at the pin side):
 
 <p align="center">
-  <img src="docs/hardware/rf433-transmitter-pinout.png" alt="Transmitter module pinout and ASK/OOK modulation info" width="500">
+  <img src="docs/hardware/rf433-transmitter-pinout.png" alt="Transmitter module pinout — DAT, EN, VCC, GND, and OUT antenna pad" width="500">
 </p>
 
-The transmitter uses **ASK/OOK modulation** with >11dBm transmit power. The OUT pad on top is where you solder the short spring antenna.
+| Pin / Pad | Label | Function |
+|-----------|-------|----------|
+| OUT | Antenna | RF signal output — solder the short spring antenna here |
+| DAT | Data | Wave signal input — this is what you connect to the Pi GPIO |
+| EN | Enable | Enable pin (on this module it's tied to VCC internally, so it's always on) |
+| **−** | GND | Power ground |
+| **+** | VCC | Power supply — **use 5V for maximum range** |
 
-### Receiver Circuit Schematic
+The transmitter uses **ASK/OOK modulation** with >11dBm transmit power.
 
-For the curious — here's the internal circuit of the Superheterodyne receiver IC. You can see the crystal oscillator (Y1 at 13.52 MHz), the antenna input with impedance matching, and the data output pin (DO):
+### Circuit Schematics
+
+If you're curious about what's actually going on inside these modules, here are the circuit schematics from the manufacturer.
+
+**Receiver IC (SYN480R)** — the Superheterodyne receiver. Notice the crystal oscillator Y1 at 13.52 MHz, the antenna input with 50Ω impedance matching, and the data output pin (DO). The RSSI pin gives you signal strength, and SHDN lets you put it to sleep (though we don't use that here):
 
 <p align="center">
-  <img src="docs/hardware/circuit-schematic.png" alt="Superheterodyne receiver IC circuit schematic" width="550">
+  <img src="docs/hardware/rf433-receiver-ic-schematic.png" alt="Superheterodyne receiver IC (SYN480R) circuit schematic" width="550">
 </p>
 
-This is why the Superheterodyne is better — that crystal and the mixing stage give you a much narrower frequency response compared to a super-regenerative receiver, which basically amplifies everything in the entire band including noise.
+**Transmitter IC (WL118)** — the ASK/OOK transmitter. Much simpler circuit. The crystal Y1 at 13.56 MHz sets the carrier frequency, and the DATA pin accepts the modulation input. The 100K resistor on the output is just a pull-down:
+
+<p align="center">
+  <img src="docs/hardware/rf433-transmitter-schematic.png" alt="Transmitter IC (WL118) circuit schematic" width="550">
+</p>
+
+This is why the Superheterodyne receiver is better — that crystal and the mixing stage give you a much narrower frequency response compared to a super-regenerative receiver, which basically amplifies everything in the entire band including noise.
 
 ---
 
