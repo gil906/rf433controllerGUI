@@ -54,13 +54,25 @@ You need a **433 MHz RF Transmitter and Receiver pair** — but specifically the
 **👉 Buy it here:** [433MHz RF Transmitter + Superheterodyne Receiver on AliExpress](https://www.aliexpress.us/item/2251832465112397.html)
 
 <p align="center">
-  <img src="docs/hardware/rf433-module.svg" alt="433MHz RF Superheterodyne Transmitter and Receiver Module" width="700">
+  <img src="docs/hardware/rf433-product-main.png" alt="433MHz RF Superheterodyne Transmitter and Receiver Kit with Antennas" width="550">
 </p>
 
-The kit typically comes with:
-- **1x Transmitter module** (the small board, usually marked FS1000A or similar)
-- **1x Superheterodyne Receiver module** (the larger board with the metal can)
-- **2x Coil spring antennas** (17.3 cm each — solder these on, they make a big difference)
+The kit comes with everything you need:
+- **1x Superheterodyne Receiver module** (the board with the metal can — that can is the local oscillator)
+- **1x Transmitter module** (the small board, usually marked FS1000A)
+- **2x Coil spring antennas** (short one for TX, long one for RX — solder them on, they make a huge difference)
+
+<p align="center">
+  <img src="docs/hardware/rf433-kit-overview.png" alt="Receiver and Transmitter modules close-up" width="400">
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/hardware/rf433-antennas.png" alt="433MHz spring antennas — short for TX, long for RX" width="300">
+</p>
+
+> **Note:** The PCB colour may vary between batches (green, blue, etc.) — it doesn't matter, the circuit is the same.
+
+<p align="center">
+  <img src="docs/hardware/rf433-receiver-variants.png" alt="Receiver module PCB colour variants" width="450">
+</p>
 
 ### Why Superheterodyne?
 
@@ -74,6 +86,43 @@ There are two types of 433 MHz receivers you'll find online:
 The super-regenerative receivers (the cheap ones without the metal can) will technically work, but you'll be swimming in noise. The Superheterodyne receiver has that little silver/metal can on the board — that's the local oscillator, and it's what gives you clean, reliable signal reception. The difference is night and day, especially when you're trying to sniff remote codes from across the room.
 
 For a couple bucks more, just get the Superheterodyne. Trust me on this one.
+
+### Module Pinouts
+
+Before you wire anything up, here's what each pin does on the actual modules.
+
+**Receiver module** — 6 pins total (30.25 x 8.5 mm):
+
+<p align="center">
+  <img src="docs/hardware/rf433-receiver-pinout.png" alt="Superheterodyne Receiver module pinout and dimensions" width="500">
+</p>
+
+| Pin | Label | Function |
+|-----|-------|----------|
+| 1 | ANT | Antenna — solder the long spring antenna here |
+| 2 | GND | Power ground |
+| 3 | VIN (VDD) | Power input — **use 3.3V!** |
+| 4 | DO (DATA) | Data output — this is what you connect to the Pi |
+| 5 | DO (DATA) | Data output (duplicate, either works) |
+| 6 | GND | Power ground (duplicate) |
+
+**Transmitter module** — 3 pins (DAT, VCC, GND) plus antenna pad:
+
+<p align="center">
+  <img src="docs/hardware/rf433-transmitter-pinout.png" alt="Transmitter module pinout and ASK/OOK modulation info" width="500">
+</p>
+
+The transmitter uses **ASK/OOK modulation** with >11dBm transmit power. The OUT pad on top is where you solder the short spring antenna.
+
+### Receiver Circuit Schematic
+
+For the curious — here's the internal circuit of the Superheterodyne receiver IC. You can see the crystal oscillator (Y1 at 13.52 MHz), the antenna input with impedance matching, and the data output pin (DO):
+
+<p align="center">
+  <img src="docs/hardware/circuit-schematic.png" alt="Superheterodyne receiver IC circuit schematic" width="550">
+</p>
+
+This is why the Superheterodyne is better — that crystal and the mixing stage give you a much narrower frequency response compared to a super-regenerative receiver, which basically amplifies everything in the entire band including noise.
 
 ---
 
